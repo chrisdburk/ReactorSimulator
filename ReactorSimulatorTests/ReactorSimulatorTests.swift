@@ -7,6 +7,7 @@
 //
 
 import XCTest
+import SpriteKit
 @testable import ReactorSimulator
 
 class ReactorSimulatorTests: XCTestCase {
@@ -21,9 +22,35 @@ class ReactorSimulatorTests: XCTestCase {
         super.tearDown()
     }
     
-    func testExample() {
-        // This is an example of a functional test case.
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
+    func testTurbineCoastsToRestAtOrBelowBoiling() {
+        let scene = GameScene(size: CGSize(width: 100, height: 100))
+        scene.turbineSpin = 25
+        scene.heatExc = 100
+        scene.turbineSpinRate()
+        XCTAssertEqual(scene.turbineSpin, 15)
+
+        scene.heatExc = 99
+        for expected in [5, 0, 0] {
+            scene.turbineSpinRate()
+            XCTAssertEqual(scene.turbineSpin, expected)
+        }
+    }
+
+    func testTurbineResumesAfterReheating() {
+        let scene = GameScene(size: CGSize(width: 100, height: 100))
+        scene.priTemp = 10
+        scene.heatExc = 101
+        scene.turbineSpinRate()
+        XCTAssertEqual(scene.turbineSpin, 303)
+
+        scene.heatExc = 100
+        scene.turbineSpinRate()
+        XCTAssertEqual(scene.turbineTarget, 0)
+        XCTAssertEqual(scene.turbineSpin, 293)
+
+        scene.heatExc = 101
+        scene.turbineSpinRate()
+        XCTAssertEqual(scene.turbineSpin, 303)
     }
     
     func testPerformanceExample() {

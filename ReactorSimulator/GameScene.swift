@@ -221,11 +221,9 @@ class GameScene: SKScene {
             }
         }
         else{
+            turbineTarget = 0
             turbineRate = 10
-            turbineRate -= turbineRate
-            if turbineSpin < 0 {
-                turbineSpin = 0
-            }
+            turbineSpin = max(turbineTarget, turbineSpin - turbineRate)
         }
     }
     func electricityRate(){
