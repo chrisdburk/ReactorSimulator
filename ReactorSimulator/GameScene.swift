@@ -101,9 +101,15 @@ class GameScene: SKScene {
     }
     
     func reactorRate(){
-        if(reactorPosition == 0.0){
+        if reactorPosition == 0 || (primaryFlow == 0 && fuelAvailable <= 0) {
+            reactTarget = 500
             reactTempRate = 10
             reactTemp -= Int(reactTempRate)
+        } else if primaryFlow == 0 {
+            // Without circulation, heat at the maximum rate up to reactMax.
+            reactTarget = Float(reactMax)
+            reactTempRate = Float(min(20, max(0, reactMax - reactTemp)))
+            reactTemp += Int(reactTempRate)
         }
         if(primaryFlow != 0){
             reactTarget = (reactorPosition*(1000/primaryFlow))
@@ -137,7 +143,7 @@ class GameScene: SKScene {
         if reactTemp >= 750 && reactTemp < 1000{
             reactor.color = .yellow
         }
-        if reactTemp >= 1000 && reactTemp < 1200{
+        if reactTemp >= 1000 {
             reactor.color = .red
         }
     }
