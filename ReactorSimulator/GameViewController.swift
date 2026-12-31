@@ -16,7 +16,10 @@ class GameViewController: UIViewController {
 
         if let scene = GameScene(fileNamed:"GameScene") {
             // Configure the view.
-            let skView = self.view as! SKView
+            guard let skView = self.view as? SKView else {
+                print("GameViewController: expected an SKView")
+                return
+            }
             skView.showsFPS = true
             skView.showsNodeCount = true
             

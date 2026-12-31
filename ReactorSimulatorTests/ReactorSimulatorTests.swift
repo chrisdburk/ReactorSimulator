@@ -88,7 +88,7 @@ class ReactorSimulatorTests: XCTestCase {
         for (temperature, expected) in cases {
             scene.reactTemp = temperature
             scene.reactorStatus()
-            XCTAssertEqual(scene.reactor.color, expected, "Reactor at \(temperature) C")
+            XCTAssertEqual(scene.reactor?.color, expected, "Reactor at \(temperature) C")
         }
     }
 
@@ -106,8 +106,8 @@ class ReactorSimulatorTests: XCTestCase {
             scene.coolTwr = temperature
             scene.heatExchStatus()
             scene.coolTwrStatus()
-            XCTAssertEqual(scene.heat_exchange.color, expected, "Heat exchanger at \(temperature) C")
-            XCTAssertEqual(scene.cooling_tower.color, expected, "Cooling tower at \(temperature) C")
+            XCTAssertEqual(scene.heat_exchange?.color, expected, "Heat exchanger at \(temperature) C")
+            XCTAssertEqual(scene.cooling_tower?.color, expected, "Cooling tower at \(temperature) C")
         }
     }
 
@@ -116,7 +116,7 @@ class ReactorSimulatorTests: XCTestCase {
         scene.reactTemp = scene.reactMax - 5
         scene.reactorRate()
         XCTAssertEqual(scene.reactTemp, scene.reactMax)
-        XCTAssertEqual(scene.reactor.color, SKColor.purple)
+        XCTAssertEqual(scene.reactor?.color, SKColor.purple)
         scene.reactorRate()
         XCTAssertEqual(scene.reactTemp, scene.reactMax)
     }
@@ -161,12 +161,51 @@ class ReactorSimulatorTests: XCTestCase {
         XCTAssertEqual(scene.fuelAvailable, 0)
     }
 
+    func testTurbineUsesNewHeatOnTheSameTick() {
+        let scene = makeReactorScene()
+        scene.reactTemp = 500
+        scene.primaryFlow = 100
+        scene.priTemp = 250
+        scene.heatExc = 50
+        scene.tempMatch()
+        XCTAssertEqual(scene.heatExc, 375)
+        XCTAssertEqual(scene.turbineSpin, 28_125)
+        XCTAssertEqual(scene.currentPower, 9_375_000)
+
+        scene.reactorPosition = 0
+        scene.primaryFlow = 0
+        scene.priTemp = 0
+        scene.tempMatch()
+        XCTAssertEqual(scene.heatExc, 50)
+        XCTAssertEqual(scene.turbineSpin, 28_115)
+    }
+
+    func testMissingAndMistypedNodesDoNotBlockValidLabels() {
+        let scene = GameScene(size: CGSize(width: 100, height: 100))
+        let wrongType = SKSpriteNode()
+        wrongType.name = "turbine_Rpm"
+        scene.addChild(wrongType)
+        let label = SKLabelNode()
+        label.name = "reactor_Temp"
+        scene.addChild(label)
+
+        scene.bindSceneNodes()
+        scene.tempMatch()
+        scene.update(0)
+        XCTAssertNil(scene.turbineRpmLabel)
+        XCTAssertNil(scene.reactor)
+        XCTAssertEqual(label.text, "500°C")
+    }
+
     func testPowerTracksEachRPMAboveGeneratorCutoff() {
         let scene = makeReactorScene()
-        for (rpm, watts) in [(0, 0), (200, 0), (201, 67_000), (202, 67_333),
-                             (1_800, 600_000), (3_600, 1_200_000)] {
+        let cases: [(Int, Double)] = [
+            (0, 0), (200, 0), (201, 67_000), (202, 67_333.3333333333),
+            (1_800, 600_000), (3_600, 1_200_000)
+        ]
+        for (rpm, watts) in cases {
             scene.turbineSpin = rpm
-            XCTAssertEqual(scene.currentPower, watts)
+            XCTAssertLessThan(abs(scene.currentPower - watts), 0.000001)
         }
     }
 
@@ -174,7 +213,7 @@ class ReactorSimulatorTests: XCTestCase {
         let scene = makeReactorScene()
         scene.heatExc = 100
         scene.turbineSpin = 220
-        XCTAssertEqual(scene.currentPower, 73_333)
+        XCTAssertLessThan(abs(scene.currentPower - 73_333.3333333333), 0.000001)
         scene.turbineSpinRate()
         XCTAssertEqual(scene.currentPower, 70_000)
         scene.turbineSpinRate()

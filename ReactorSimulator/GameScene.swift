@@ -9,27 +9,16 @@
 import SpriteKit
 
 class GameScene: SKScene {
-    var reactorPositionLabel:SKLabelNode!
-    var primaryFlowLabel:SKLabelNode!
-    var secondaryFlowLabel:SKLabelNode!
-    var reactorTempLabel:SKLabelNode!
-    var primaryTempLabel:SKLabelNode!
-    var secondaryTempLabel:SKLabelNode!
-    var turbineRpmLabel:SKLabelNode!
-    var reactorDecrease:SKSpriteNode!
-    var reactorIncrease:SKSpriteNode!
-    var priFlowIncrease:SKSpriteNode!
-    var priFlowDecrease:SKSpriteNode!
-    var secFlowIncrease:SKSpriteNode!
-    var secFlowDecrease:SKSpriteNode!
-    var reactor:SKSpriteNode!
-    var primary_coolant:SKSpriteNode!
-    var secondary_coolant:SKSpriteNode!
-    var cooling_tower:SKSpriteNode!
-    var emergency_coolant:SKSpriteNode!
-    var heat_exchange:SKSpriteNode!
-    var turbine:SKSpriteNode!
-    var generator:SKSpriteNode!
+    var reactorPositionLabel:SKLabelNode?
+    var primaryFlowLabel:SKLabelNode?
+    var secondaryFlowLabel:SKLabelNode?
+    var reactorTempLabel:SKLabelNode?
+    var primaryTempLabel:SKLabelNode?
+    var secondaryTempLabel:SKLabelNode?
+    var turbineRpmLabel:SKLabelNode?
+    var reactor:SKSpriteNode?
+    var cooling_tower:SKSpriteNode?
+    var heat_exchange:SKSpriteNode?
     var reactorPosition:Float = 0
     var primaryFlow:Float = 0
     var secondaryFlow:Float = 0
@@ -54,43 +43,45 @@ class GameScene: SKScene {
     private let powerLabel = SKLabelNode()
 
     // Generator output in watts, at 20,000 joules per revolution.
-    var currentPower: Int {
+    var currentPower: Double {
         guard turbineSpin > 200 else { return 0 }
-        return Int(Int64(turbineSpin) * 20_000 / 60)
+        return Double(turbineSpin) * 20_000.0 / 60.0
     }
     var fuelCount:Int = 0
     var tempCount:Int = 3
     
+    private func sceneNode<T: SKNode>(_ name: String) -> T? {
+        guard let node = childNode(withName: name) as? T else {
+            print("GameScene: missing or invalid \(name), expected \(T.self)")
+            return nil
+        }
+        return node
+    }
+
+    func bindSceneNodes() {
+        reactorPositionLabel = sceneNode("Reactor_Position")
+        primaryFlowLabel = sceneNode("Primary_Flow")
+        secondaryFlowLabel = sceneNode("Secondary_Flow")
+        reactorTempLabel = sceneNode("reactor_Temp")
+        primaryTempLabel = sceneNode("primary_Temp")
+        secondaryTempLabel = sceneNode("secondary_Temp")
+        turbineRpmLabel = sceneNode("turbine_Rpm")
+        reactor = sceneNode("Reactor")
+        cooling_tower = sceneNode("Cooling_Tower")
+        heat_exchange = sceneNode("Heat_Exchange")
+    }
+
     override func didMove(to view: SKView) {
-        reactorPositionLabel = self.childNode(withName: "Reactor_Position") as! SKLabelNode
-        reactorPositionLabel.text = (String(Int(reactorPosition))) + "%"
-        primaryFlowLabel = self.childNode(withName: "Primary_Flow") as! SKLabelNode
-        primaryFlowLabel.text = (String(Int(primaryFlow))) + "%"
-        secondaryFlowLabel = self.childNode(withName: "Secondary_Flow") as! SKLabelNode
-        secondaryFlowLabel.text = (String(Int(secondaryFlow))) + "%"
-        reactorTempLabel = self.childNode(withName: "reactor_Temp") as! SKLabelNode
-        reactorTempLabel.text = (String(reactTemp)) + "\u{00B0}" + "C"
-        primaryTempLabel = self.childNode(withName: "primary_Temp") as! SKLabelNode
-        primaryTempLabel.text = (String(heatExc)) + "\u{00B0}" + "C"
-        secondaryTempLabel = self.childNode(withName: "secondary_Temp") as! SKLabelNode
-        secondaryTempLabel.text = (String(coolTwr)) + "\u{00B0}" + "C"
-        turbineRpmLabel = self.childNode(withName: "turbine_Rpm") as! SKLabelNode
-        turbineRpmLabel.text = (String(turbineSpin)) + "RPM"
-        reactorDecrease = self.childNode(withName: "reactorDecrease") as! SKSpriteNode
-        reactorIncrease = self.childNode(withName: "reactorIncrease") as! SKSpriteNode
-        priFlowDecrease = self.childNode(withName: "priFlowDecrease") as! SKSpriteNode
-        priFlowIncrease = self.childNode(withName: "priFlowIncrease") as! SKSpriteNode
-        secFlowDecrease = self.childNode(withName: "secFlowDecrease") as! SKSpriteNode
-        secFlowIncrease = self.childNode(withName: "secFlowIncrease") as! SKSpriteNode
-        reactor = self.childNode(withName: "Reactor") as! SKSpriteNode
-        primary_coolant = self.childNode(withName: "Primary_coolant") as! SKSpriteNode
-        secondary_coolant = self.childNode(withName: "Secondary_coolant") as! SKSpriteNode
-        cooling_tower = self.childNode(withName: "Cooling_Tower") as! SKSpriteNode
-        emergency_coolant = self.childNode(withName: "Emergency_coolant") as! SKSpriteNode
-        heat_exchange = self.childNode(withName: "Heat_Exchange") as! SKSpriteNode
-        turbine = self.childNode(withName: "Turbine") as! SKSpriteNode
-        generator = self.childNode(withName: "Generator") as! SKSpriteNode
-        
+        bindSceneNodes()
+        refreshLabels()
+        configurePowerLabel()
+
+        let action = SKAction.sequence([SKAction.run(tempMatch), SKAction.wait(forDuration: 1.0)])
+        run(SKAction.repeatForever(action), withKey: "simulation")
+    }
+
+    private func configurePowerLabel() {
+        guard let turbineRpmLabel = self.turbineRpmLabel else { return }
         powerLabel.fontName = turbineRpmLabel.fontName
         powerLabel.fontSize = turbineRpmLabel.fontSize
         powerLabel.fontColor = turbineRpmLabel.fontColor
@@ -100,20 +91,17 @@ class GameScene: SKScene {
         if powerLabel.parent == nil {
             addChild(powerLabel)
         }
-
-        let action = SKAction.sequence([SKAction.run(tempMatch), SKAction.wait(forDuration: 1.0)])
-        run(SKAction.repeatForever(action))
     }
     
     func tempMatch(){
         reactorRate()
         priCoolantRate()
         secCoolantRate()
-        turbineSpinRate()
-        powerLabel.text = String(format: "Power  %.3f kW", Double(currentPower) / 1000)
-        fuelTempAdjust()
         heatExchRate()
         coolTwrRate()
+        turbineSpinRate()
+        powerLabel.text = String(format: "Power  %.3f kW", currentPower / 1000)
+        fuelTempAdjust()
         
     }
     
@@ -161,7 +149,7 @@ class GameScene: SKScene {
     }
 
     func reactorStatus() {
-        reactor.color = temperatureColor(reactTemp, yellow: 750, red: 1000, critical: reactMax)
+        reactor?.color = temperatureColor(reactTemp, yellow: 750, red: 1000, critical: reactMax)
     }
     
     func priCoolantRate(){
@@ -189,7 +177,7 @@ class GameScene: SKScene {
     }
 
     func heatExchStatus() {
-        heat_exchange.color = coolingSystemColor(heatExc)
+        heat_exchange?.color = coolingSystemColor(heatExc)
     }
     
     func secCoolantRate(){
@@ -213,7 +201,7 @@ class GameScene: SKScene {
     }
     
     func coolTwrStatus() {
-        cooling_tower.color = coolingSystemColor(coolTwr)
+        cooling_tower?.color = coolingSystemColor(coolTwr)
     }
     
     func turbineSpinRate(){
@@ -246,11 +234,8 @@ class GameScene: SKScene {
         }
     }
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        /* Called when a touch begins */
-        var touchLocation:CGPoint!
-        let touch:UITouch = touches.first!
-        touchLocation = touch.location(in: self)
-        let touchedNode = self.atPoint(touchLocation)
+        guard let touch = touches.first else { return }
+        let touchedNode = atPoint(touch.location(in: self))
         
         if let name = touchedNode.name
         {
@@ -294,13 +279,16 @@ class GameScene: SKScene {
     }
     
     override func update(_ currentTime: TimeInterval) {
-        /* Called before each frame is rendered */
-        reactorPositionLabel.text = (String(Int(reactorPosition))) + "%"
-        primaryFlowLabel.text = (String(Int(primaryFlow))) + "%"
-        secondaryFlowLabel.text = (String(Int(secondaryFlow))) + "%"
-        reactorTempLabel.text = (String(reactTemp)) + "\u{00B0}" + "C"
-        primaryTempLabel.text = (String(heatExc)) + "\u{00B0}" + "C"
-        secondaryTempLabel.text = (String(coolTwr)) + "\u{00B0}" + "C"
-        turbineRpmLabel.text = (String(turbineSpin)) + " RPM"
+        refreshLabels()
+    }
+
+    private func refreshLabels() {
+        reactorPositionLabel?.text = (String(Int(reactorPosition))) + "%"
+        primaryFlowLabel?.text = (String(Int(primaryFlow))) + "%"
+        secondaryFlowLabel?.text = (String(Int(secondaryFlow))) + "%"
+        reactorTempLabel?.text = (String(reactTemp)) + "\u{00B0}" + "C"
+        primaryTempLabel?.text = (String(heatExc)) + "\u{00B0}" + "C"
+        secondaryTempLabel?.text = (String(coolTwr)) + "\u{00B0}" + "C"
+        turbineRpmLabel?.text = (String(turbineSpin)) + " RPM"
     }
 }
