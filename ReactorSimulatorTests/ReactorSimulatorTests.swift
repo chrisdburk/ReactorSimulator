@@ -128,6 +128,26 @@ class ReactorSimulatorTests: XCTestCase {
         XCTAssertEqual(scene.fuelAvailable, 0)
     }
 
+    func testPowerTracksEachRPMAboveGeneratorCutoff() {
+        let scene = makeReactorScene()
+        for (rpm, watts) in [(0, 0), (200, 0), (201, 67_000), (202, 67_333),
+                             (1_800, 600_000), (3_600, 1_200_000)] {
+            scene.turbineSpin = rpm
+            XCTAssertEqual(scene.currentPower, watts)
+        }
+    }
+
+    func testPowerFallsAsTurbineCoastsThroughCutoff() {
+        let scene = makeReactorScene()
+        scene.heatExc = 100
+        scene.turbineSpin = 220
+        XCTAssertEqual(scene.currentPower, 73_333)
+        scene.turbineSpinRate()
+        XCTAssertEqual(scene.currentPower, 70_000)
+        scene.turbineSpinRate()
+        XCTAssertEqual(scene.currentPower, 0)
+    }
+
     func testPerformanceExample() {
         // This is an example of a performance test case.
         self.measure {
