@@ -53,6 +53,57 @@ class ReactorSimulatorTests: XCTestCase {
         XCTAssertEqual(scene.turbineSpin, 303)
     }
     
+    private func makeReactorScene() -> GameScene {
+        let scene = GameScene(size: CGSize(width: 100, height: 100))
+        scene.reactor = SKSpriteNode()
+        scene.reactorPosition = 50
+        scene.primaryFlow = 0
+        scene.reactTemp = 800
+        return scene
+    }
+
+    func testLossAndRestorationOfPrimaryFlow() {
+        let scene = makeReactorScene()
+        scene.primaryFlow = 100
+        scene.reactorRate()
+        XCTAssertEqual(scene.reactTemp, 793)
+
+        scene.primaryFlow = 0
+        scene.reactorRate()
+        XCTAssertEqual(scene.reactTemp, 813)
+
+        scene.primaryFlow = 100
+        scene.reactorRate()
+        XCTAssertEqual(scene.reactTemp, 806)
+        XCTAssertEqual(scene.reactTarget, 500)
+    }
+
+    func testZeroFlowHeatingStopsAtMaximum() {
+        let scene = makeReactorScene()
+        scene.reactTemp = scene.reactMax - 5
+        scene.reactorRate()
+        XCTAssertEqual(scene.reactTemp, scene.reactMax)
+        XCTAssertEqual(scene.reactor.color, SKColor.red)
+        scene.reactorRate()
+        XCTAssertEqual(scene.reactTemp, scene.reactMax)
+    }
+
+    func testZeroFlowCooldown() {
+        let scene = makeReactorScene()
+        scene.reactorPosition = 0
+        scene.reactorRate()
+        XCTAssertEqual(scene.reactTemp, 790)
+
+        scene.reactorPosition = 50
+        scene.fuelAvailable = 0
+        scene.reactorRate()
+        XCTAssertEqual(scene.reactTemp, 780)
+
+        scene.reactTemp = 505
+        scene.reactorRate()
+        XCTAssertEqual(scene.reactTemp, 500)
+    }
+
     func testPerformanceExample() {
         // This is an example of a performance test case.
         self.measure {
