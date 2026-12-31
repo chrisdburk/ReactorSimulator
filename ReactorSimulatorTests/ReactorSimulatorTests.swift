@@ -104,6 +104,30 @@ class ReactorSimulatorTests: XCTestCase {
         XCTAssertEqual(scene.reactTemp, 500)
     }
 
+    func testFuelDepletesEverySevenTicksAndStaysEmpty() {
+        let scene = makeReactorScene()
+        for percent in (1...100).reversed() {
+            for _ in 0..<6 {
+                scene.fuelTempAdjust()
+                XCTAssertEqual(scene.fuelAvailable, Float(percent) / 100)
+            }
+            scene.fuelTempAdjust()
+            XCTAssertEqual(scene.fuelAvailable, Float(percent - 1) / 100)
+        }
+        for _ in 0..<14 {
+            scene.fuelTempAdjust()
+            XCTAssertEqual(scene.fuelAvailable, 0)
+        }
+    }
+
+    func testPartialFuelBurnStopsAtZero() {
+        let scene = makeReactorScene()
+        scene.fuelAvailable = 0.005
+        scene.fuelCount = 6
+        scene.fuelTempAdjust()
+        XCTAssertEqual(scene.fuelAvailable, 0)
+    }
+
     func testPerformanceExample() {
         // This is an example of a performance test case.
         self.measure {
