@@ -51,7 +51,13 @@ class GameScene: SKScene {
     var turbineSpin:Int = 0
     var turbineTarget:Int = 0
     var fuelAvailable:Float = 1.00
-    var currentPower:Int = 0
+    private let powerLabel = SKLabelNode()
+
+    // Generator output in watts, at 20,000 joules per revolution.
+    var currentPower: Int {
+        guard turbineSpin > 200 else { return 0 }
+        return Int(Int64(turbineSpin) * 20_000 / 60)
+    }
     var fuelCount:Int = 0
     var tempCount:Int = 3
     
@@ -85,6 +91,16 @@ class GameScene: SKScene {
         turbine = self.childNode(withName: "Turbine") as! SKSpriteNode
         generator = self.childNode(withName: "Generator") as! SKSpriteNode
         
+        powerLabel.fontName = turbineRpmLabel.fontName
+        powerLabel.fontSize = turbineRpmLabel.fontSize
+        powerLabel.fontColor = turbineRpmLabel.fontColor
+        powerLabel.horizontalAlignmentMode = .right
+        powerLabel.position = CGPoint(x: turbineRpmLabel.position.x + 150,
+                                      y: turbineRpmLabel.position.y - 110)
+        if powerLabel.parent == nil {
+            addChild(powerLabel)
+        }
+
         let action = SKAction.sequence([SKAction.run(tempMatch), SKAction.wait(forDuration: 1.0)])
         run(SKAction.repeatForever(action))
     }
@@ -94,6 +110,7 @@ class GameScene: SKScene {
         priCoolantRate()
         secCoolantRate()
         turbineSpinRate()
+        powerLabel.text = String(format: "Power  %.3f kW", Double(currentPower) / 1000)
         fuelTempAdjust()
         heatExchRate()
         coolTwrRate()
@@ -232,15 +249,6 @@ class GameScene: SKScene {
             turbineSpin = max(turbineTarget, turbineSpin - turbineRate)
         }
     }
-    func electricityRate(){
-        if turbineSpin > 200{
-            currentPower = 20000*(turbineSpin/60)
-        }
-        else{
-            currentPower = 0
-        }
-    }
-    
     func fuelTempAdjust(){
         if fuelCount == 6{
             // Count whole percentage points so Float rounding cannot leave residual fuel.
