@@ -153,16 +153,15 @@ class GameScene: SKScene {
         reactorStatus()
     }
     
-    func reactorStatus(){
-        if reactTemp >= 500 && reactTemp < 750{
-            reactor.color = .green
-        }
-        if reactTemp >= 750 && reactTemp < 1000{
-            reactor.color = .yellow
-        }
-        if reactTemp >= 1000 {
-            reactor.color = .red
-        }
+    private func temperatureColor(_ temperature: Int, yellow: Int, red: Int, critical: Int) -> SKColor {
+        if temperature >= critical { return .purple }
+        if temperature >= red { return .red }
+        if temperature >= yellow { return .yellow }
+        return .green
+    }
+
+    func reactorStatus() {
+        reactor.color = temperatureColor(reactTemp, yellow: 750, red: 1000, critical: reactMax)
     }
     
     func priCoolantRate(){
@@ -185,17 +184,12 @@ class GameScene: SKScene {
         heatExchStatus()
     }
     
-    func heatExchStatus(){
-        if heatExc >= 50 && heatExc < 300{
-            heat_exchange.color = .green
-        }
-        if  heatExc >= 300 && heatExc < 550{
-            heat_exchange.color = .yellow
-        }
-        if  heatExc >= 550 && heatExc < 800{
-            heat_exchange.color = .red
-        }
+    private func coolingSystemColor(_ temperature: Int) -> SKColor {
+        return temperatureColor(temperature, yellow: 300, red: 550, critical: 800)
+    }
 
+    func heatExchStatus() {
+        heat_exchange.color = coolingSystemColor(heatExc)
     }
     
     func secCoolantRate(){
@@ -218,17 +212,8 @@ class GameScene: SKScene {
         coolTwrStatus()
     }
     
-    func coolTwrStatus(){
-        if coolTwr >= 50 && coolTwr < 300{
-            cooling_tower.color = .green
-        }
-        if  coolTwr >= 300 && coolTwr < 550{
-            cooling_tower.color = .yellow
-        }
-        if  coolTwr >= 550 && coolTwr < 800{
-            cooling_tower.color = .red
-        }
-
+    func coolTwrStatus() {
+        cooling_tower.color = coolingSystemColor(coolTwr)
     }
     
     func turbineSpinRate(){

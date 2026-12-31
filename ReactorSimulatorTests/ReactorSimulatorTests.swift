@@ -78,12 +78,45 @@ class ReactorSimulatorTests: XCTestCase {
         XCTAssertEqual(scene.reactTarget, 500)
     }
 
+    func testReactorTemperatureColors() {
+        let scene = makeReactorScene()
+        let cases: [(Int, SKColor)] = [
+            (500, .green), (749, .green), (750, .yellow), (999, .yellow),
+            (1000, .red), (1199, .red), (1200, .purple), (1201, .purple),
+            (1199, .red), (500, .green)
+        ]
+        for (temperature, expected) in cases {
+            scene.reactTemp = temperature
+            scene.reactorStatus()
+            XCTAssertEqual(scene.reactor.color, expected, "Reactor at \(temperature) C")
+        }
+    }
+
+    func testCoolingSystemTemperatureColors() {
+        let scene = makeReactorScene()
+        scene.heat_exchange = SKSpriteNode()
+        scene.cooling_tower = SKSpriteNode()
+        let cases: [(Int, SKColor)] = [
+            (50, .green), (299, .green), (300, .yellow), (549, .yellow),
+            (550, .red), (799, .red), (800, .purple), (801, .purple),
+            (799, .red), (50, .green)
+        ]
+        for (temperature, expected) in cases {
+            scene.heatExc = temperature
+            scene.coolTwr = temperature
+            scene.heatExchStatus()
+            scene.coolTwrStatus()
+            XCTAssertEqual(scene.heat_exchange.color, expected, "Heat exchanger at \(temperature) C")
+            XCTAssertEqual(scene.cooling_tower.color, expected, "Cooling tower at \(temperature) C")
+        }
+    }
+
     func testZeroFlowHeatingStopsAtMaximum() {
         let scene = makeReactorScene()
         scene.reactTemp = scene.reactMax - 5
         scene.reactorRate()
         XCTAssertEqual(scene.reactTemp, scene.reactMax)
-        XCTAssertEqual(scene.reactor.color, SKColor.red)
+        XCTAssertEqual(scene.reactor.color, SKColor.purple)
         scene.reactorRate()
         XCTAssertEqual(scene.reactTemp, scene.reactMax)
     }
