@@ -243,7 +243,9 @@ class GameScene: SKScene {
     
     func fuelTempAdjust(){
         if fuelCount == 6{
-            fuelAvailable -= 0.01
+            // Count whole percentage points so Float rounding cannot leave residual fuel.
+            let percent = Int((fuelAvailable * 100).rounded())
+            fuelAvailable = Float(max(0, percent - 1)) / 100
             fuelCount = 0
         }
         else{
